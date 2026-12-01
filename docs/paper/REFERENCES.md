@@ -37,6 +37,12 @@ That is the paper's gap. Read Prabowo et al. (2025) and Sudiana et al. (2024) in
 - **[prabowo2025]** Wahyu Adi Prabowo et al. "WhatsApp Mobile Applications in the Lens of Digital Forensics: Deciphering the Msgstore.db.crypt14 File". *Journal of Cyber Security and Mobility*, 2025. https://doi.org/10.13052/jcsm2245-1439.1443
 - **[doganay2026]** Hamza Aytac Doganay and Halil Ibrahim Bulbul. "Forensic Reconstruction and Recall-Event Assessment of Unsupported iOS Messaging Artifacts: A Turkcell BiP Parser". *IEEE Access*, 2026. https://doi.org/10.1109/ACCESS.2026.3737731
 
+### Found on Google Scholar and ACM DL (2 Dec 2026)
+- **[onik2025]** Abdur Rahman Onik et al. "A Systematic Literature Review of Secure Instant Messaging Applications from a Digital Forensics Perspective". *ACM Computing Surveys*, 2025. https://doi.org/10.1145/3727641
+- **[irfandhia2022]** M. D. Irfandhia et al. "Forensic Investigation Analysis of WhatsApp Messenger and Telegram Messenger on Android Based Device". *IEEE ICoSEIT*, 2022. https://doi.org/10.1109/ICoSEIT55604.2022.10030029
+- **[sulisdyantoro2023]** D. Sulisdyantoro and M. I. Marzuki. "Identification of Whatsapp Digital Evidence on Android Smartphones using The Android Backup APK (Application Package Kit) Downgrade Method". *Journal of Integrated and Advanced Engineering*, 2023. https://doi.org/10.51662/jiae.v3i1.70
+- **[fabrega2024]** Andres Fabrega et al. "Injection Attacks Against End-to-End Encrypted Applications". *IEEE Symposium on Security and Privacy*, 2024. https://doi.org/10.1109/SP54263.2024.00082
+
 ## Standards, datasets and web sources (not checked against OpenAlex)
 - See also `docs/LEGAL_AND_ETHICS.md` in this repository.
 
@@ -44,6 +50,12 @@ That is the paper's gap. Read Prabowo et al. (2025) and Sudiana et al. (2024) in
 IEEE Xplore was searched through a web search restricted to ieeexplore.ieee.org (the site and its API are not reachable directly from the build environment); every hit kept above was then confirmed in OpenAlex by its DOI.
 - Query: "WhatsApp forensic analysis Android database recovery"
 - Finding: Prabowo et al. (2025) already extract the key and decrypt msgstore.db.crypt14 with WhatsApp-Key-Database-Extractor, so decrypting crypt14 alone is NOT a gap; see the revised gap statement.
+
+## Google Scholar and ACM Digital Library search (2 Dec 2026)
+Google Scholar result pages were read through a web scraper; ACM DL was searched with a web search restricted to dl.acm.org. Every paper kept was confirmed in OpenAlex (title, first author, year) and its DOI recorded.
+- Query: [Google Scholar, since 2020] WhatsApp crypt15 OR crypt14 backup forensic deleted messages
+- Query: [ACM DL] WhatsApp forensics Android messaging app artifacts
+- Finding: Onik et al. (2025, ACM CSUR) is the most recent systematic review of messaging-app forensics and should anchor the related work. Several practitioner papers already decrypt crypt14 with existing tools (Irfandhia 2022, Sulisdyantoro 2023, Prabowo 2025). Fábrega et al. (IEEE S&P 2024) show attackers can inject content into WhatsApp backups, which strengthens the case for chain of custody and integrity checks in the tool.
 
 ## Still to do before submission
 - [ ] Search for 2020–2026 work on *WhatsApp crypt14/crypt15*, *msgstore.db* recovery and *messaging-app forensic tool validation* (FSI:DI, DFRWS, IEEE Access, Computers & Security).
