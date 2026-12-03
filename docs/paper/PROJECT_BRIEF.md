@@ -18,7 +18,7 @@ Deleted-message carving, confirmed chain-of-custody logging, timeline reconstruc
 
 ## Status (2 Dec 2026)
 - No paper draft in `docs/paper/` yet.
-- Target venue: IEEE Access (open access with an article fee; check the current JCR quartile); stretch target IEEE TIFS if the measured-error-rate study is strong. Keshav decided 4 Dec 2026: all papers go to IEEE.
+- Target venue: IEEE Access (open access with an article fee; check the current JCR quartile); stretch target IEEE TIFS if the measured-error-rate study is strong. Keshav decided 4 Dec 2026: all papers go to IEEE. IEEE Access rules (docs/paper/IEEE_AUTHOR_GUIDELINES.md, read 4 Dec 2026): its own Access template (not plain IEEEtran), under 20 pages recommended, bios for all authors, binary accept/reject so submit only when complete, APC US$2,160, AI-use statement in Acknowledgments.
 
 ## Rules
 - Authorised, lawful use only; no capability aimed at third parties.
