@@ -33,6 +33,8 @@ scope here; it's already a legitimate, complete forensics tool.
 | Export | TXT, XLSX (openpyxl), WhatsApp-styled HTML with embedded media (relative links), full chat+call reconstruction, call-log XLSX, an extras workbook (reactions, edits, group members, starred, status updates) and timeline CSV. |
 | Case | Case folder, read-only evidence, integrity verification, PDF report. |
 
+**Deleted-message carving (command line, no GUI tab yet).** `python -m modules.carver <decrypted msgstore.db>` scans freelist pages, freeblocks and unallocated page space for deleted SQLite records and prints each candidate with its page, offset and region. It never writes to the input. Results are *candidates* (`carved-unverified`, or `carved-partial-header` when the freed cell's first bytes were overwritten and leading columns are reported as `<lost>`); corroborate each one before relying on it. On the synthetic test fixtures in `tests/test_carver.py` it recovered 195/240 rows deleted in bulk and 92/100 rows deleted one by one; these figures come from SQLite-generated test databases, not from real WhatsApp devices, and say nothing yet about real-world recall.
+
 ## Evidence handling
 
 - **Case folders (Case tab):** `evidence/` (read-only originals, SHA-256 recorded),
@@ -124,6 +126,13 @@ Requires:
 
 ## Known limitations / things to verify before relying on this
 
+- **Carving** finds only records whose surviving bytes decode as a valid
+  SQLite record; it does not scan the `-wal` file, cannot say which table a
+  candidate came from, and may return stale copies of rows that are still
+  live (left behind by page splits). Its accuracy on real WhatsApp databases
+  has not been measured; that measurement needs the consented-backup corpus
+  described in `docs/paper/`.
+
 - **Face/person matching** uses classical LBPH recognition, not a modern
   deep embedding model — meaningfully less accurate, especially across
   lighting/angle/age variation. Treat matches as investigative leads to
@@ -179,6 +188,7 @@ wa_forensicator/
     ├── fs_scanner.py        # batched/parallelized adb shell find
     ├── decryptor.py         # crypt12/14/15 AES-GCM streaming decryption
     ├── db_parser.py         # SQLite msgstore + wa.db parsing & normalization
+    ├── carver.py            # read-only carving of deleted SQLite records
     ├── media_resolver.py    # local path resolution + thumbnail blob extraction
     ├── image_analysis.py    # LBPH face match, dHash grouping, OCR document check
     ├── message_search.py    # full-text keyword search across messages
