@@ -18,7 +18,7 @@ Deleted-message carving, confirmed chain-of-custody logging, timeline reconstruc
 
 ## Status (2 Dec 2026)
 - No paper draft in `docs/paper/` yet.
-- Target venue not confirmed yet: the agent will propose a Q1/Q2 venue and ask Keshav to confirm.
+- Target venue: IEEE Access (open access with an article fee; check the current JCR quartile); stretch target IEEE TIFS if the measured-error-rate study is strong. Keshav decided 4 Dec 2026: all papers go to IEEE.
 
 ## Rules
 - Authorised, lawful use only; no capability aimed at third parties.
