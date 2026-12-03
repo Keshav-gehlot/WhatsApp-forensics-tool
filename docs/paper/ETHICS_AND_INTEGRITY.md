@@ -23,7 +23,7 @@ Sources:
 5. **Conflict of interest.** A COI statement is always included, even "The authors declare no conflict of interest". List funding sources.
 6. **Prior and parallel work.** No simultaneous submission. Disclose and cite our own related preprints or conference versions and say what is new. Preprints carry the IEEE notice.
 7. **Human subjects.** If any person other than the authors takes part, or their data is used, get approval from SRMIST's Institutional Ethics Committee first, plus informed consent, and name the committee in the paper (IEEE policy).
-8. **Privacy and law.** Comply with India's IT Act 2000 and the Digital Personal Data Protection Act 2023 (*legal reading not done; confirm with the institution*). No personal data in the repo. Use synthetic or consented data only.
+8. **Privacy and law.** Comply with India's IT Act 2000 and the Digital Personal Data Protection Act 2023 (read 3 Dec 2026 – see LEGAL_NOTES.md; *not legal advice, confirm with the institution*). No personal data in the repo. Use synthetic or consented data only.
 9. **Dual-use security research.** Follow the Menlo Report principles:
    - respect for persons;
    - beneficence;
@@ -60,7 +60,7 @@ Sources:
 
 ## 4. Project-specific ethics
 - **Lawful data only.** Real WhatsApp backups are used only with the owner's informed written consent or lawful authority (e.g. a court order for case work). Validation uses a **synthetic ground-truth corpus**; no real chats, keys or phone numbers ever go in the repo.
-- **Third parties in chats.** A backup contains messages from people who never consented. Real-data validation needs SRMIST Institutional Ethics Committee approval, data minimisation and secure deletion. Legal basis: IT Act 2000 and DPDP Act 2023 (*legal reading not done; confirm with the institution*).
+- **Third parties in chats.** A backup contains messages from people who never consented. Real-data validation needs SRMIST Institutional Ethics Committee approval, data minimisation and secure deletion. Legal basis: IT Act 2000 and DPDP Act 2023 (read 3 Dec 2026 – see LEGAL_NOTES.md; *not legal advice, confirm with the institution*).
 - **Misuse risk.** A decryption and recovery tool can enable stalking or abuse. Document authorised forensic use in the README and paper, keep key extraction to lawful extractions, and discuss the risk in the ethics section.
 - **Court-facing claims.** Report measured error rates and inconclusive outcomes (known-error-rate expectations for forensic tools). Never present a recovery as certain when it isn't.
 - **Third-party tools and licences.** Credit wa-crypt-tools and others per their licences (THIRD_PARTY_NOTICES.md).
