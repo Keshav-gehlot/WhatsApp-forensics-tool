@@ -15,7 +15,7 @@ Status 3 Dec 2026. ✅ done and recorded · ❌ open (task named) · ⏳ waits o
 - ❌ Author list, order, affiliations and COI agreed in writing (ICMJE) — Keshav's decision
 - ❌ *Ethical considerations* section complete; ethics committee record cited where people or third-party data are involved
 - ❌ Coordinated disclosure done (dates recorded) for any vulnerability or blind spot, or N/A stated
-- ❌ Hypotheses and analysis plan pre-registered in EXPERIMENT_PLAN.md before any experiment
+- ❌ Hypotheses and analysis plan pre-registered: EXPERIMENT_PLAN.md drafted 3 Dec 2026; Keshav must fill the [Keshav: …] fields and freeze it (date + commit) before any experiment
 - ⏳ ≥3 independent runs, 95 % CIs, effect sizes, no benchmarking crimes — waits on experiments
 - ❌ Legal points confirmed in writing (Keshav)
 - ❌ Supervisor reply recorded in SUPERVISOR_REVIEW.md (Keshav)
