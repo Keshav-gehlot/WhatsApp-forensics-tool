@@ -20,6 +20,7 @@ Deleted-message carving, confirmed chain-of-custody logging, timeline reconstruc
 - No paper draft in `docs/paper/` yet.
 - Target venue: IEEE Access (open access with an article fee; check the current JCR quartile); stretch target IEEE TIFS if the measured-error-rate study is strong. Keshav decided 4 Dec 2026: all papers go to IEEE. IEEE Access rules (docs/paper/IEEE_AUTHOR_GUIDELINES.md, read 4 Dec 2026): its own Access template (not plain IEEEtran), under 20 pages recommended, bios for all authors, binary accept/reject so submit only when complete, APC US$2,160, AI-use statement in Acknowledgments.
 - Length (Keshav, 4 Dec 2026): full paper ≤11 pages, with a condensed 7–8-page version built from the same source – see PAPER_LENGTH_PLAN.md in the paper folder.
+- Ethics and publication practice (Keshav, 4 Dec 2026): follow ETHICS_AND_INTEGRITY.md in the paper folder (FFP, ICMJE authorship, AI disclosure, COI, IEC approval and consent where people take part, coordinated disclosure, pre-registered hypotheses, statistics and artifact practice).
 
 ## Rules
 - Authorised, lawful use only; no capability aimed at third parties.
