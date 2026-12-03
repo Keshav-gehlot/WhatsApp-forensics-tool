@@ -1,0 +1,132 @@
+% WhatsApp Forensicator -- first base draft (3 Dec 2026).
+% Target IEEE Access. NOTE: IEEE Access requires its own LaTeX template (ieeeaccess.cls), which is not in TeX Live;
+% this draft uses IEEEtran journal mode and must be moved into the Access template before submission.
+% Condensed: pdflatex -jobname=wa_forensicator-short "\def\SHORT{}\input{wa_forensicator}"
+\documentclass[journal]{IEEEtran}
+\usepackage[nocompress]{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx,booktabs,xcolor,url}
+\usepackage[hidelinks]{hyperref}
+\newif\ifshortversion
+\ifdefined\SHORT\shortversiontrue\fi
+\newcommand{\longonly}[1]{\ifshortversion\else #1\fi}
+\newcommand{\shortonly}[1]{\ifshortversion #1\fi}
+\newcommand{\TBM}[1]{\textcolor{red}{\textbf{[TBM: #1]}}}
+\newcommand{\CN}{\textcolor{red}{\textbf{[CITATION NEEDED]}}}
+\newcommand{\KG}[1]{\textcolor{blue}{\textbf{[Keshav: #1]}}}
+
+\begin{document}
+\title{Measuring the Reliability of WhatsApp Forensic Recovery on Android: A Ground-Truth Validation Method with Chain of Custody and Explicit Inconclusive Results}
+\author{Keshav~Gehlot%
+\thanks{K. Gehlot is with the SRM Institute of Science and Technology, Kattankulathur, Chennai, India. \KG{department, e-mail; co-authors and order are your decision}.}}
+\markboth{IEEE Access -- first base draft, not for submission (must move to the IEEE Access template)}{Gehlot: Measuring the Reliability of WhatsApp Forensic Recovery on Android}
+\maketitle
+
+\begin{abstract}
+Investigators routinely recover WhatsApp messages, calls and media from Android devices, and courts increasingly ask what a forensic tool's error rate is. Existing tools and studies show that WhatsApp backups can be decrypted and their databases parsed, but we found none that measures how often the recovered content is correct. This paper presents a validation method for WhatsApp forensic recovery that uses a ground-truth corpus whose every message, edit, deletion and media item is known in advance. We measure precision and recall of recovered messages, timeline-ordering errors and false recoveries across database schema versions and backup formats (crypt12, crypt14, crypt15). Every result is tied to a hash-chained chain-of-custody record, and the tool reports cases it cannot support as \emph{inconclusive} rather than guessing. We implement the method in WhatsApp Forensicator, an offline, open-source tool, and plan to compare it with an existing open-source tool on the same corpus. This draft describes the method, the tool and the corpus design. Measured error rates are pending. Synthetic results will not be presented as final until the planned validation on consented real backups is complete.
+\end{abstract}
+\begin{IEEEkeywords}
+Mobile forensics, WhatsApp, Android, tool validation, error rates, chain of custody, SQLite.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{W}{hatsApp} data is common evidence. Its Android artefacts have been studied since Anglano's analysis of the message database~\cite{anglano2014}, alongside network~\cite{karpisek2015,walnycky2015} and other messenger forensics~\cite{anglano2017telegram,wu2017}, and more recent work on disappearing messages~\cite{sudiana2024}, crypt14 decryption~\cite{prabowo2025} and extraction methods~\cite{irfandhia2022,sulisdyantoro2023}. Open-source tools decrypt crypt12, crypt14 and crypt15 backups~\CN. Decryption and parsing are therefore not new.
+
+What is missing is a measurement of \emph{reliability}. When a tool reports that a message was sent at a given time, or recovers a deleted message, how often is it right? Forensic science has long asked tools for known error rates~\cite{garfinkel2010}, and programmes such as NIST's Computer Forensics Tool Testing do this for general tools~\CN. For SQLite, Nemetz et al.\ built a standardised test corpus~\cite{nemetz2018}. We found no comparable measurement for WhatsApp recovery.
+
+\textbf{Contributions} (candidate claims; see Section~\ref{sec:related}):
+\begin{enumerate}
+\item A validation method for WhatsApp recovery based on a ground-truth corpus with known messages, edits, deletions and media, covering schema versions and backup formats (Section~\ref{sec:method}).
+\item Error-rate metrics suited to forensic reporting: precision and recall of recovered messages, timeline-ordering errors, false recoveries, and the rate of explicit \emph{inconclusive} results (Section~\ref{sec:metrics}).
+\item WhatsApp Forensicator, an offline, open-source implementation with case folders, read-only evidence and a hash-chained custody log (Section~\ref{sec:tool}).
+\item A planned comparison with an existing open-source tool on the same corpus (Section~\ref{sec:eval}).
+\end{enumerate}
+Support for crypt15 is a feature, and we do not claim it as a contribution.
+
+\section{Background}\label{sec:background}
+\textbf{Artefacts.} On Android, WhatsApp keeps its messages in \texttt{msgstore.db} (SQLite) and its contacts in \texttt{wa.db}. Local backups are encrypted as \texttt{.crypt12}, \texttt{.crypt14} or \texttt{.crypt15} files. The older formats are decrypted with a key file from app storage. crypt15 uses a 64-digit end-to-end backup key. After AES-GCM decryption, the content is zlib-compressed SQLite~\cite{prabowo2025}.
+\textbf{Deleted records.} SQLite frees deleted records into free pages and freeblocks, where they may survive until overwritten~\cite{jeon2012,nemetz2018}. Recovery is therefore probabilistic, which is why error rates matter.
+\textbf{Legal context.} Courts often need a certificate or expert statement explaining how an electronic record was produced (in India, Bharatiya Sakshya Adhiniyam 2023, s.~63)~\CN. Custody records support that process but do not replace it.
+
+\section{Validation Method}\label{sec:method}
+\textbf{Ground-truth corpus.} A corpus specification lists every artefact to create: messages (text, media, replies, reactions, edits), deletions and their timing, calls and group events. Each artefact carries a unique marker. Two corpus types are used:
+\begin{enumerate}
+\item \emph{Synthetic:} SQLite databases generated to match each WhatsApp schema version, with controlled deletions, so that precise ground truth is known.
+\item \emph{Consented real:} real backups from study-only WhatsApp accounts, used by consenting volunteers who chat only with each other from a scripted, non-sensitive message set. This gives real WhatsApp encryption and storage behaviour, with known ground truth, and involves no third party who has not consented. This part requires ethics committee approval and has not yet run.
+\end{enumerate}
+\textbf{Procedure.} For each corpus item the tool runs from a fresh case folder. Its outputs are matched to ground truth by marker, and every mismatch is classified as a missed record, a false recovery, a wrong field (time, sender, chat) or an ordering error.
+
+\section{Metrics}\label{sec:metrics}
+For each artefact class we report:
+\begin{itemize}
+\item recall: recovered true records divided by all true records;
+\item precision: recovered true records divided by all reported records;
+\item the timeline-ordering error rate (Kendall distance to the true order);
+\item the false-recovery rate;
+\item the inconclusive rate.
+\end{itemize}
+Each is broken down by schema version and backup format, with 95\% confidence intervals (Wilson for proportions). Because a tool that guesses can raise recall at the cost of precision, the inconclusive rate is reported next to both.
+
+\section{The Tool: WhatsApp Forensicator}\label{sec:tool}
+WhatsApp Forensicator is a Python desktop tool of about 3{,}100 lines in its core modules. It works fully offline and only on devices that the examiner is authorised to examine. Its modules cover:
+\begin{itemize}
+\item extraction over \texttt{adb} from an unlocked, authorised device, including WhatsApp Business and work-profile installs;
+\item a filesystem scan for backups and media;
+\item decryption of crypt12, crypt14 and crypt15 in a streaming fashion;
+\item parsing of the modern and legacy schemas: messages, calls, reactions, edits and group members;
+\item thumbnail checks for deleted media;
+\item a UTC timeline;
+\item exports (TXT, XLSX, HTML) and a PDF case report.
+\end{itemize}
+\textbf{Evidence handling.} Each case folder separates read-only originals (SHA-256 recorded) from working copies and exports. Every pull, decryption and export is appended to a hash-chained custody log, so that edits or deletions of log entries are detectable~\cite{giova2011}. A verification step re-checks the chain and re-hashes the evidence.
+\textbf{Inconclusive by design.} Unsupported schemas, unrecognised backup framings and ambiguous recoveries are reported as inconclusive instead of being guessed.
+\textbf{Not yet implemented.} Deleted-message carving from free pages is planned and is the main subject of the recovery measurement. \TBM{version and artifact DOI.}
+\longonly{\textbf{Deliberately excluded.} The tool includes no live interception, no lock-screen bypass or exploit code, and no cloud-account access.}
+
+\section{Evaluation Plan}\label{sec:eval}
+\textbf{Questions.} RQ1: what are the error rates of message, call and timeline recovery on the synthetic corpus, by schema and format? RQ2: what are the error rates of deleted-message recovery? RQ3: do the rates hold on consented real backups? RQ4: how does an existing open-source tool compare on the same corpus? \TBM{which tool.}
+
+\begin{table}[t]
+\caption{Planned headline results (placeholders, no data yet).}\label{tab:res}
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Artefact / format & Recall & Precision & Order err. & Inconcl.\\
+\midrule
+Messages, crypt14 & \TBM{} & \TBM{} & \TBM{} & \TBM{}\\
+Messages, crypt15 & \TBM{} & \TBM{} & \TBM{} & \TBM{}\\
+Deleted messages & \TBM{} & \TBM{} & -- & \TBM{}\\
+Calls & \TBM{} & \TBM{} & \TBM{} & \TBM{}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Discussion and Threats to Validity}
+\textbf{Threats to validity.}
+\begin{itemize}
+\item \emph{External:} synthetic databases may not reproduce WhatsApp's real write patterns, which govern what deleted data survives. This is why RQ3 uses real backups, and why synthetic results are not reported as final.
+\item \emph{Construct:} matching depends on markers that the corpus inserts.
+\item \emph{Internal:} schema versions change with WhatsApp updates, so every result names the app version.
+\item \emph{Conclusion:} intervals are reported for every proportion.
+\end{itemize}
+\textbf{Limits of use.} Recovered content is an investigative lead that must be validated, and face-matching results are never treated as identification.
+
+\section{Related Work}\label{sec:related}
+\textbf{Messenger forensics.} WhatsApp, Telegram and WeChat on Android~\cite{anglano2014,anglano2017telegram,wu2017,walnycky2015,karpisek2015,irfandhia2022,sulisdyantoro2023,sudiana2024,prabowo2025}, an iOS messenger parser with a recall assessment~\cite{doganay2026}, a systematic review~\cite{onik2025}, and attacks on end-to-end encrypted applications~\cite{fabrega2024}.
+\textbf{SQLite recovery and corpora.} Deleted-record recovery~\cite{jeon2012} and a standardised corpus~\cite{nemetz2018}.
+\textbf{Method.} Forensic research directions~\cite{garfinkel2010} and chain of custody~\cite{giova2011}.
+\textbf{Novelty boundary.} Targeted searches (2--4 Dec 2026) found no paper reporting measured accuracy of WhatsApp deleted-message recovery against ground truth. This was not a systematic review. If such work exists, the claim narrows to crypt15-era schema coverage and the custody and inconclusive design.
+
+\section{Ethical and Legal Considerations}
+The tool is for authorised examinations only: the examiner's own device, or a device held under written authority. Accessing someone else's data without permission is an offence in many jurisdictions, including under India's IT Act 2000, s.~43 and s.~66. Real-backup validation uses only study accounts of consenting adults and scripted content, after approval from the institution's ethics committee. Backups and keys are stored encrypted and never published. \KG{insert the committee's approval number and date before any real-backup result is reported.}
+
+\section{Conclusion}
+Decrypting WhatsApp is solved. Knowing how often a recovery is right is not. This paper defines a ground-truth method for measuring that, tied to custody records and honest inconclusive results. Measurement is next.
+
+\section*{Acknowledgment}
+\textbf{Use of AI-generated content.} Claude (Anthropic) was used to draft the text of all sections of this manuscript from the author's project notes, and to write parts of the WhatsApp Forensicator code and tests. The author reviewed, edited and takes responsibility for all content. \KG{confirm; funding; conflicts of interest: none [confirm].}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}
