@@ -68,7 +68,7 @@ For each artefact class we report:
 \item inconclusive coverage, and accuracy both \emph{conditional} on a conclusive answer and \emph{unconditional}, with inconclusive counted as a miss.
 \end{itemize}
 Inconclusive results are never silently dropped: a tool that refuses hard cases would otherwise look more accurate.
-\textbf{Statistics.} The unit is the ground-truth record within one corpus run, and runs, not records, are the independent replicates. Proportions get Wilson intervals per run and cluster-bootstrap intervals (resampling runs) when pooled; Kendall distance gets a cluster-bootstrap interval. The number of runs per format and version is fixed in advance. \TBM{sample-size calculation.}
+\textbf{Statistics.} The unit is the ground-truth record within one corpus run, and runs, not records, are the independent replicates. Proportions get Wilson intervals per run and cluster-bootstrap intervals (resampling runs) when pooled; Kendall distance gets a cluster-bootstrap interval. The number of runs per format and version is fixed in advance. \TBM{sample-size calculation.} These matching rules, metrics and intervals are implemented in the artifact (\texttt{validation/score.py}) and checked against hand-computed cases, so a reader can apply exactly the scoring used here.
 
 \section{The Tool: WhatsApp Forensicator}\label{sec:tool}
 WhatsApp Forensicator is a Python desktop tool of about 3{,}100 lines in its core modules. It works fully offline and only on devices that the examiner is authorised to examine. Its modules cover:

@@ -5,7 +5,7 @@ Status 3 Dec 2026. ✅ done and recorded · ❌ open (task named) · ⏳ waits o
 ## Venue and format
 - ✅ Target venue: IEEE Access (Q1/Q2 per Keshav's plan; rolling; binary accept/reject; APC US$2,160) — IEEE_AUTHOR_GUIDELINES.md
 - ❌ IEEE Access LaTeX template (ieeeaccess.cls): the draft is in IEEEtran journal mode; move before submission
-- ✅ Page counts (3 Dec 2026): full 4, condensed 4 (IEEEtran; recount after moving to the Access template). Limits: full ≤11, condensed 7–8; Access recommends under 20
+- ✅ Page counts (7 Dec 2026): full 4, condensed 4 (IEEEtran; recount after moving to the Access template). Limits: full ≤11, condensed 7–8; Access recommends under 20
 - ✅ Abstract 217 words; no equations or citations — to confirm Access abstract limit in IEEE_AUTHOR_GUIDELINES.md
 - ❌ Biographies and photos for all authors (Access requires them)
 - ⏳ 10 TBM placeholders left in wa_forensicator.tex
@@ -26,7 +26,7 @@ Status 3 Dec 2026. ✅ done and recorded · ❌ open (task named) · ⏳ waits o
 - ❌ Every reference verified against its publisher record by the independent audit; no [CITATION NEEDED]; none retracted
 - ❌ Related work complete (backward/forward citation chase done by the audit)
 - ❌ Threat model / assumptions stated precisely and challenged by a specialist reviewer
-- ❌ Method a reader could reproduce; baselines named and justified
+- ❌ Method a reader could reproduce; baselines named and justified — scoring rules now executable (validation/score.py, 8 hand-computed tests, 7 Dec 2026); corpus generator and baselines still open
 - ⏳ Results: every TBM/draft placeholder replaced by measured numbers
 - ❌ Threats to validity (internal, external, construct, conclusion) and limitations
 - ❌ Data and code availability; tagged release, pinned dependencies, one-command reproduction, figure/table → script map, archived DOI checked after download
