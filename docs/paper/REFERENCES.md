@@ -57,6 +57,13 @@ Google Scholar result pages were read through a web scraper; ACM DL was searched
 - Query: [ACM DL] WhatsApp forensics Android messaging app artifacts
 - Finding: Onik et al. (2025, ACM CSUR) is the most recent systematic review of messaging-app forensics and should anchor the related work. Several practitioner papers already decrypt crypt14 with existing tools (Irfandhia 2022, Sulisdyantoro 2023, Prabowo 2025). Fábrega et al. (IEEE S&P 2024) show attackers can inject content into WhatsApp backups, which strengthens the case for chain of custody and integrity checks in the tool.
 
+## 2021+ reference rule (9 Dec 2026)
+Keshav's rule: cite work from 2021 or later; an older entry stays only as the original source of a method, technology or dataset, or as named closest prior art. Superseded entries are commented in `references.bib` and no longer cited; nothing was deleted.
+- Replaced: giova2011 → elgohary2022 (chain of custody, IEEE Access 2022); anglano2017telegram → fernandez2022telegram (Telegram Desktop memory artefacts, FSI: Digital Investigation 2022); wu2017 → salamh2021 (Android and iOS app forensics, IEEE Access 2021). Metadata (authors, title, venue, year, DOI) checked against OpenAlex on 9 Dec 2026; the papers themselves were not read in full.
+- Dropped: walnycky2015 (karpisek2015 already covers WhatsApp network forensics).
+- Kept as originals (5): garfinkel2010 (known error rates), jeon2012 (SQLite deleted-record recovery), anglano2014 (first WhatsApp Android database analysis), karpisek2015 (WhatsApp network protocol decryption), nemetz2018 (SQLite test corpus, closest prior art).
+- Printed bibliography after the change: 15 entries, 10 from 2021+, 5 kept originals.
+
 ## Still to do before submission
 - [ ] Search for 2020–2026 work on *WhatsApp crypt14/crypt15*, *msgstore.db* recovery and *messaging-app forensic tool validation* (FSI:DI, DFRWS, IEEE Access, Computers & Security).
 - [ ] Add NIST SP 800-101 Rev. 1 (*Guidelines on Mobile Device Forensics*) as a standard if the paper follows it.

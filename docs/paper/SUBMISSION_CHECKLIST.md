@@ -6,6 +6,7 @@ Status 3 Dec 2026. ✅ done and recorded · ❌ open (task named) · ⏳ waits o
 - ✅ Target venue: IEEE Access (Q1/Q2 per Keshav's plan; rolling; binary accept/reject; APC US$2,160) — IEEE_AUTHOR_GUIDELINES.md
 - ❌ IEEE Access LaTeX template (ieeeaccess.cls): the draft is in IEEEtran journal mode; move before submission
 - ✅ Page counts (7 Dec 2026): full 4, condensed 4 (IEEEtran; recount after moving to the Access template). Limits: full ≤11, condensed 7–8; Access recommends under 20
+- ✅ 9 Dec 2026: references updated under the 2021+ rule (3 replaced, 1 dropped, 5 originals kept; see REFERENCES.md). Rebuilt: full 4, condensed 4, no undefined citations.
 - ✅ Abstract 217 words; no equations or citations — to confirm Access abstract limit in IEEE_AUTHOR_GUIDELINES.md
 - ❌ Biographies and photos for all authors (Access requires them)
 - ⏳ 10 TBM placeholders left in wa_forensicator.tex
