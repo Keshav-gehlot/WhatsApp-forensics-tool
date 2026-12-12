@@ -100,3 +100,33 @@ def test_does_not_modify_input(tmp_path):
     before = db.read_bytes()
     carve(str(db))
     assert db.read_bytes() == before
+
+
+def test_carve_logged_records_custody(tmp_path):
+    from modules import carver, custody
+    db = str(tmp_path / "m.db"); _make_db(db, False, range(0, N, 3))
+    recs = carver.carve_logged(db, str(tmp_path))
+    log = (tmp_path / custody.LOG_NAME).read_text().strip().splitlines()
+    assert len(log) == 1 and "carve-deleted-records" in log[0]
+    assert custody.sha256_file(db) in log[0] and f"{len(recs)} candidate" in log[0]
+    assert custody.verify_log(str(tmp_path))[0]
+
+
+def test_carved_exports_label_candidates(tmp_path):
+    from openpyxl import load_workbook
+    from modules import custody, export
+    from modules.carver import CarvedRecord
+    db = str(tmp_path / "m.db"); _make_db(db, False, [1])
+    recs = [CarvedRecord(3, 4100, "freeblock", ["=HYPERLINK(1)", b"\x00\x01", None],
+                         "carved-partial-header")]
+    txt = export.export_carved_txt(recs, db, str(tmp_path / "c.txt"))
+    body = open(txt, encoding="utf-8").read()
+    assert export.CARVED_NOTICE in body and custody.sha256_file(db) in body
+    assert "carved-partial-header\tfreeblock\t3\t4100" in body and "<blob 2 B: 0001>" in body
+    xlsx = export.export_carved_xlsx(recs, db, str(tmp_path / "c.xlsx"))
+    ws = load_workbook(xlsx).active
+    row = [c.value for c in ws[4]]
+    assert row[:5] == [1, "carved-partial-header", "freeblock", 3, 4100]
+    assert ws.cell(4, 6).data_type == "s"   # formula text stays text
+    actions = [l for l in (tmp_path / custody.LOG_NAME).read_text().splitlines()]
+    assert any("export-carved-txt" in a for a in actions) and any("export-carved-xlsx" in a for a in actions)

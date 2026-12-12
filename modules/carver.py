@@ -218,6 +218,17 @@ def carve(path: str, min_cols: int = 2, min_text: int = 3) -> list[CarvedRecord]
     return out
 
 
+def carve_logged(path: str, log_folder: str, min_cols: int = 2, min_text: int = 3) -> list[CarvedRecord]:
+    """Carve `path` and record the run in the custody log of `log_folder`
+    (the active case's log takes over when a case is open). The carver only
+    reads, so the hash logged after the run is the hash that was carved."""
+    from . import custody
+    records = carve(path, min_cols, min_text)
+    custody.record(log_folder, "carve-deleted-records", path,
+                   note=f"{len(records)} candidate record(s), all unverified")
+    return records
+
+
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("usage: python -m modules.carver <database.db>")

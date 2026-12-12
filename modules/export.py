@@ -305,3 +305,55 @@ def export_all(chats: list[Chat], calls: list[CallRecord], output_dir: str,
             custody.record(output_dir, f"export-{fmt}", p)
     custody.write_case_report(output_dir)
     return written
+
+
+# --- Carved (deleted-record) candidates -------------------------------------
+CARVED_NOTICE = ("Candidates carved from unallocated SQLite space. None is a confirmed "
+                 "message: the table, row and timestamp of each value are unknown "
+                 "until an examiner checks them against the source.")
+CARVED_HEADER = ["#", "status", "source", "page", "file offset", "values"]
+
+
+def _carved_value(v) -> str:
+    if v is None:
+        return "NULL"
+    if isinstance(v, (bytes, bytearray)):
+        h = bytes(v[:32]).hex()
+        return f"<blob {len(v)} B: {h}{'…' if len(v) > 32 else ''}>"
+    return str(v)
+
+
+def _carved_rows(records):
+    for n, r in enumerate(records, 1):
+        yield [n, r.status, r.source, r.page, r.offset,
+               " | ".join(_carved_value(v) for v in r.values)]
+
+
+def export_carved_txt(records, db_path: str, output_path: str) -> str:
+    """Plain-text listing of carved candidates, headed by the source file's
+    SHA-256 and the notice that every row is unverified."""
+    lines = ["WhatsApp Forensicator — carved deleted-record CANDIDATES",
+             CARVED_NOTICE,
+             f"Source: {os.path.abspath(db_path)}",
+             f"Source SHA-256: {custody.sha256_file(db_path)}",
+             f"Generated (UTC): {custody.utc_now()}",
+             f"Candidates: {len(records)}", ""]
+    lines += ["\t".join(str(c) for c in row) for row in _carved_rows(records)]
+    with open(output_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    custody.record(os.path.dirname(output_path) or ".", "export-carved-txt", output_path)
+    return output_path
+
+
+def export_carved_xlsx(records, db_path: str, output_path: str) -> str:
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Carved candidates"
+    _append_safe(ws, [CARVED_NOTICE])
+    _append_safe(ws, [f"Source SHA-256: {custody.sha256_file(db_path)}"])
+    ws.append(CARVED_HEADER)
+    for row in _carved_rows(records):
+        _append_safe(ws, row)
+    wb.save(output_path)
+    custody.record(os.path.dirname(output_path) or ".", "export-carved-xlsx", output_path)
+    return output_path

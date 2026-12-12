@@ -43,10 +43,11 @@ from ui.tabs.search_tab import SearchTabMixin
 from ui.tabs.export_tab import ExportTabMixin
 from ui.tabs.case_tab import CaseTabMixin
 from ui.tabs.timeline_tab import TimelineTabMixin
+from ui.tabs.carved_tab import CarvedTabMixin
 from ui.nav import SidebarShell
 
 
-class App(CaseTabMixin, TimelineTabMixin, AdbTabMixin, CloudTabMixin, ScanTabMixin, DecryptTabMixin, ChatTabMixin, CallsTabMixin, DeletedMediaTabMixin, MediaAnalysisTabMixin, SearchTabMixin, ExportTabMixin, ctk.CTk):
+class App(CaseTabMixin, TimelineTabMixin, AdbTabMixin, CloudTabMixin, ScanTabMixin, DecryptTabMixin, ChatTabMixin, CallsTabMixin, DeletedMediaTabMixin, CarvedTabMixin, MediaAnalysisTabMixin, SearchTabMixin, ExportTabMixin, ctk.CTk):
     def __init__(self):
         super().__init__()
         self.title(APP_TITLE)
@@ -193,6 +194,7 @@ class App(CaseTabMixin, TimelineTabMixin, AdbTabMixin, CloudTabMixin, ScanTabMix
             ("💬  Chat Viewer", "_build_chat_tab"),
             ("📞  Call Analysis", "_build_calls_tab"),
             ("🗑️  Deleted Media", "_build_deleted_media_tab"),
+            ("🧩  Deleted Records (carved)", "_build_carved_tab"),
             ("🖼️  Media Analysis", "_build_media_analysis_tab"),
             ("🔎  Search", "_build_search_tab"),
             ("🕒  Timeline", "_build_timeline_tab"),

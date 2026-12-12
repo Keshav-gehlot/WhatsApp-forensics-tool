@@ -35,6 +35,21 @@ app.export_out_entry.insert(0, os.path.join(tmp, "exp"))
 for k, v in app.export_vars.items(): v.set(True)
 app._run_export(); pump(3)
 print(sorted(os.listdir(os.path.join(tmp, "exp"))))
+# carved tab: delete rows from a copy so there is something to carve
+import shutil, sqlite3
+cdb = os.path.join(tmp, "carve.db"); shutil.copy(db, cdb)
+con = sqlite3.connect(cdb); con.execute("PRAGMA secure_delete=OFF")
+con.execute("DELETE FROM message WHERE _id % 2 = 0"); con.commit(); con.close()
+app.session["msgstore_path"] = cdb
+app._run_carve(); pump(2)
+print("carved:", app.carve_count.cget("text"))
+assert app._carved_src == cdb, "carve did not finish"
+import tkinter.filedialog as _fd
+_fd.asksaveasfilename = lambda **k: os.path.join(tmp, k["initialfile"])
+app._export_carved("txt"); app._export_carved("xlsx")
+assert os.path.isfile(os.path.join(tmp, "carved_candidates.txt"))
+assert os.path.isfile(os.path.join(tmp, "carved_candidates.xlsx"))
+app.session["msgstore_path"] = db
 # error path: loading a non-database must raise a dialog, not a NameError
 bad = os.path.join(tmp, "bad.db"); open(bad, "wb").write(b"not sqlite")
 app.session["msgstore_path"] = bad; app._load_database(); pump(2)
