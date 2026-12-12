@@ -5,7 +5,7 @@ Status 3 Dec 2026. ✅ done and recorded · ❌ open (task named) · ⏳ waits o
 ## Venue and format
 - ✅ Target venue: IEEE Access (Q1/Q2 per Keshav's plan; rolling; binary accept/reject; APC US$2,160) — IEEE_AUTHOR_GUIDELINES.md
 - ❌ IEEE Access LaTeX template (ieeeaccess.cls): the draft is in IEEEtran journal mode; move before submission
-- ✅ Page counts (7 Dec 2026): full 4, condensed 4 (IEEEtran; recount after moving to the Access template). Limits: full ≤11, condensed 7–8; Access recommends under 20
+- ✅ Page counts (13 Dec 2026): full 4, condensed 4 (IEEEtran; recount after moving to the Access template). Limits: full ≤11, condensed 7–8; Access recommends under 20
 - ✅ 9 Dec 2026: references updated under the 2021+ rule (3 replaced, 1 dropped, 5 originals kept; see REFERENCES.md). Rebuilt: full 4, condensed 4, no undefined citations.
 - ✅ Abstract 217 words; no equations or citations — to confirm Access abstract limit in IEEE_AUTHOR_GUIDELINES.md
 - ❌ Biographies and photos for all authors (Access requires them)
@@ -27,7 +27,7 @@ Status 3 Dec 2026. ✅ done and recorded · ❌ open (task named) · ⏳ waits o
 - ❌ Every reference verified against its publisher record by the independent audit; no [CITATION NEEDED]; none retracted
 - ❌ Related work complete (backward/forward citation chase done by the audit)
 - ❌ Threat model / assumptions stated precisely and challenged by a specialist reviewer
-- ❌ Method a reader could reproduce; baselines named and justified — scoring rules now executable (validation/score.py, 8 hand-computed tests, 7 Dec 2026); corpus generator and baselines still open
+- ❌ Method a reader could reproduce; baselines named and justified — scoring rules now executable (validation/score.py, 8 hand-computed tests, 7 Dec 2026); synthetic corpus generator for parser validation (validation/corpus.py, two schema layouts, 12 tests with planted faults, 13 Dec 2026); still open: generator coverage of calls, reactions, edits, groups and media, schema layouts checked against real WhatsApp databases (task 8), and the comparator baseline
 - ⏳ Results: every TBM/draft placeholder replaced by measured numbers
 - ❌ Threats to validity (internal, external, construct, conclusion) and limitations
 - ❌ Data and code availability; tagged release, pinned dependencies, one-command reproduction, figure/table → script map, archived DOI checked after download
