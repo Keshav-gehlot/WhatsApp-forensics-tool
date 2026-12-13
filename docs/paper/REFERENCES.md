@@ -64,6 +64,11 @@ Keshav's rule: cite work from 2021 or later; an older entry stays only as the or
 - Kept as originals (5): garfinkel2010 (known error rates), jeon2012 (SQLite deleted-record recovery), anglano2014 (first WhatsApp Android database analysis), karpisek2015 (WhatsApp network protocol decryption), nemetz2018 (SQLite test corpus, closest prior art).
 - Printed bibliography after the change: 15 entries, 10 from 2021+, 5 kept originals.
 
+## Closest work added 14 Dec 2026 (AUTOPILOT task 14)
+- **[bulla2026]** Tarun Preetham Bulla. "Failure Transparency in Android Forensic Parsing Under Schema and Representation Drift: A Controlled ALEAPP Microbenchmark". Research Square preprint (not peer reviewed), 2026. https://doi.org/10.21203/rs.3.rs-10927741/v1
+- **[pawlaszczyk2026]** Dirk Pawlaszczyk. "Recovering Deleted and Manipulated Records from SQLite Databases: A Reproducible Benchmark of SQLite Forensic Tools". ScienceOpen Preprints (not peer reviewed), 2026. https://doi.org/10.14293/PR2199.004813.v1
+- Both read in full; metadata checked against Crossref and OpenAlex (no retraction or update notice). Not publisher-verified by the independent audit. If either is published in a journal before submission, cite the journal version. See NOVELTY.md.
+
 ## Still to do before submission
 - [ ] Search for 2020–2026 work on *WhatsApp crypt14/crypt15*, *msgstore.db* recovery and *messaging-app forensic tool validation* (FSI:DI, DFRWS, IEEE Access, Computers & Security).
 - [ ] Add NIST SP 800-101 Rev. 1 (*Guidelines on Mobile Device Forensics*) as a standard if the paper follows it.

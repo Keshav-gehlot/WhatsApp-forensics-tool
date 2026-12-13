@@ -5,9 +5,9 @@ Status 3 Dec 2026. ✅ done and recorded · ❌ open (task named) · ⏳ waits o
 ## Venue and format
 - ✅ Target venue: IEEE Access (Q1/Q2 per Keshav's plan; rolling; binary accept/reject; APC US$2,160) — IEEE_AUTHOR_GUIDELINES.md
 - ❌ IEEE Access LaTeX template (ieeeaccess.cls): the draft is in IEEEtran journal mode; move before submission
-- ✅ Page counts (13 Dec 2026): full 4, condensed 4 (IEEEtran; recount after moving to the Access template). Limits: full ≤11, condensed 7–8; Access recommends under 20
+- ✅ Page counts (14 Dec 2026, after task 14 related-work revision): full 4, condensed 4, no undefined citations; abstract now 234 words (IEEEtran; recount after moving to the Access template). Limits: full ≤11, condensed 7–8; Access recommends under 20
 - ✅ 9 Dec 2026: references updated under the 2021+ rule (3 replaced, 1 dropped, 5 originals kept; see REFERENCES.md). Rebuilt: full 4, condensed 4, no undefined citations.
-- ✅ Abstract 217 words; no equations or citations — to confirm Access abstract limit in IEEE_AUTHOR_GUIDELINES.md
+- ✅ Abstract 234 words (14 Dec 2026); no equations or citations — to confirm Access abstract limit in IEEE_AUTHOR_GUIDELINES.md
 - ❌ Biographies and photos for all authors (Access requires them)
 - ⏳ 10 TBM placeholders left in wa_forensicator.tex
 
@@ -23,7 +23,7 @@ Status 3 Dec 2026. ✅ done and recorded · ❌ open (task named) · ⏳ waits o
 - ❌ Similarity check on the final PDF (SRMIST)
 
 ## Content
-- ❌ Novelty stated against the closest work, read in full — docs/paper/NOVELTY.md; must survive the independent audit (not this team's reading)
+- ❌ Novelty stated against the closest work, read in full — 14 Dec 2026: Bulla 2026 and Pawlaszczyk 2026 read in full, added to Related Work and Introduction, claim narrowed (NOVELTY.md); still must survive the independent audit (not this team's reading)
 - ❌ Every reference verified against its publisher record by the independent audit; no [CITATION NEEDED]; none retracted
 - ❌ Related work complete (backward/forward citation chase done by the audit)
 - ❌ Threat model / assumptions stated precisely and challenged by a specialist reviewer
