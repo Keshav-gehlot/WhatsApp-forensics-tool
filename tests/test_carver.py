@@ -207,10 +207,12 @@ def test_persist_journal_is_carved(tmp_path):
     assert (tmp_path / "m.db-journal").stat().st_size > 0
     records = carve(str(db))
     found = _check_sft03(records)
-    # The journal holds the pages as they were before the last transaction (the DELETE).
+    # The journal holds the pages as they were before the last transaction (the DELETE);
+    # records left from the earlier UPDATE transaction may survive past them (seen on
+    # Windows, whose journal header/sector size differs), giving old versions too.
     journal = {int(v[4:8]) for r in records if r.source.startswith("journal") and r.live_duplicate is False
                for v in r.values if isinstance(v, str) and v.startswith("ORIG")}
-    assert journal and journal <= DELETED
+    assert journal & DELETED and journal <= DELETED | UPDATED
     assert len(found & DELETED) >= 0.9 * len(DELETED), f"{len(found & DELETED)}/{len(DELETED)}"
 
 
