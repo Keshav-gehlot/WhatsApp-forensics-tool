@@ -45,6 +45,27 @@ app._load_database(); pump(2)
 assert app.session["chats"]
 app._refresh_timeline(); pump(0.3)
 assert "message" in app.tl_view.get("1.0", "end")
+# carve case evidence that has a -wal: both files must be copied to working/ and carved
+import shutil, sqlite3
+wsrc = os.path.join(tmp, "wsrc"); os.mkdir(wsrc)
+wcon = sqlite3.connect(os.path.join(wsrc, "wal.db"), isolation_level=None)
+wcon.execute("PRAGMA journal_mode=WAL"); wcon.execute("PRAGMA wal_autocheckpoint=0")
+wcon.execute("CREATE TABLE m (id INTEGER PRIMARY KEY, body TEXT)")
+wcon.executemany("INSERT INTO m VALUES (?,?)", [(i, f"WALMARK{i:03d} body") for i in range(200)])
+wcon.execute("DELETE FROM m WHERE id % 4 = 0")
+for suf in ("-wal", ""):
+    app.case.ingest(shutil.copy(os.path.join(wsrc, "wal.db" + suf), os.path.join(tmp, "wal.db" + suf)))
+wcon.close()
+ev = os.path.join(app.case.evidence_dir, "wal.db")
+assert os.path.exists(ev + "-wal")
+stale = os.path.join(app.case.working_dir, "wal.db-journal"); open(stale, "wb").write(b"stale")
+saved = app.session.get("msgstore_path"); app.session["msgstore_path"] = ev
+app._run_carve(); pump(2)
+assert app._carved_src == os.path.join(app.case.working_dir, "wal.db"), app._carved_src
+assert os.path.exists(app._carved_src + "-wal") and not os.path.exists(stale)
+lost = {r.values[-1] for r in app._carved if r.live_duplicate is False}
+assert {f"WALMARK{i:03d} body" for i in range(0, 200, 4)} <= lost, len(lost)
+app.session["msgstore_path"] = saved
 app._verify_case(); pump(0.3)
 assert "INTEGRITY OK" in app.case_log.get("1.0", "end"), app.case_log.get("1.0", "end")
 app._make_pdf_report(); pump(2)

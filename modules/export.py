@@ -308,10 +308,12 @@ def export_all(chats: list[Chat], calls: list[CallRecord], output_dir: str,
 
 
 # --- Carved (deleted-record) candidates -------------------------------------
-CARVED_NOTICE = ("Candidates carved from unallocated SQLite space. None is a confirmed "
-                 "message: the table, row and timestamp of each value are unknown "
-                 "until an examiner checks them against the source.")
-CARVED_HEADER = ["#", "status", "source", "page", "file offset", "values"]
+CARVED_NOTICE = ("Candidates carved from unallocated SQLite space and old page images "
+                 "(-wal, -journal). None is a confirmed message: the table, row and "
+                 "timestamp of each value are unknown until an examiner checks them "
+                 "against the source. 'live duplicate = yes' rows repeat a current row.")
+CARVED_HEADER = ["#", "status", "source", "page", "file offset", "live duplicate", "values"]
+_DUP = {True: "yes", False: "no", None: "not checked"}
 
 
 def _carved_value(v) -> str:
@@ -325,7 +327,7 @@ def _carved_value(v) -> str:
 
 def _carved_rows(records):
     for n, r in enumerate(records, 1):
-        yield [n, r.status, r.source, r.page, r.offset,
+        yield [n, r.status, r.source, r.page, r.offset, _DUP[getattr(r, "live_duplicate", None)],
                " | ".join(_carved_value(v) for v in r.values)]
 
 

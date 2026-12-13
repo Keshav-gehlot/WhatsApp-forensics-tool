@@ -15,15 +15,30 @@ When SQLite frees a cell it overwrites the first 4 bytes with the freeblock
 header, destroying the record-header length and the first serial type(s). For
 the first record of each freeblock a header-less decode is tried (see
 _decode_headless); its leading columns are reported as "<lost>".
-ponytail: the -wal file is not scanned yet; checkpoint or carve it separately.
+
+If a "-wal" or "-journal" file sits next to the database, every page image in
+it is carved too: its cells (older versions of rows) and its free regions. When
+a WAL exists, main-file pages that the WAL supersedes are older versions as
+well, so their cells are carved. Old page images repeat many rows that still
+exist, so each candidate is compared with the database's current rows (read
+from a temporary copy) and marked `live_duplicate`; only the unmarked ones are
+leads for deleted or changed content.
+ponytail: one journal segment, no overflow chains, no freelist pages inside
+WAL/journal images; a hot journal is carved but not rolled back.
 """
 from __future__ import annotations
 
+import os
+import shutil
+import sqlite3
 import struct
 import sys
+import tempfile
 from dataclasses import dataclass, field
 
 SQLITE_MAGIC = b"SQLite format 3\x00"
+JOURNAL_MAGIC = bytes.fromhex("d9d505f920a163d7")
+WAL_MAGICS = (0x377F0682, 0x377F0683)
 _FIXED = {0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 6, 6: 8, 7: 8, 8: 0, 9: 0}
 
 
@@ -31,9 +46,11 @@ _FIXED = {0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 6, 6: 8, 7: 8, 8: 0, 9: 0}
 class CarvedRecord:
     page: int          # 1-based page number
     offset: int        # byte offset of the record header within the file
-    source: str        # "freeblock" | "unallocated" | "freelist"
+    source: str        # "freeblock" | "unallocated" | "freelist" | "superseded-by-wal"
+                       # | "{wal,journal}-{cell,free,gap}" (cell = row in an old page image)
     values: list = field(default_factory=list)
     status: str = "carved-unverified"   # or "carved-partial-header"
+    live_duplicate: bool | None = None  # True: same values as a current row; None: not checked
 
 
 def _varint(buf: bytes, i: int, end: int):
@@ -166,33 +183,166 @@ def _regions(buf: bytes, page_size: int, n_pages: int):
         yield pg, base, base + page_size, "freelist"
 
     for pg in range(1, n_pages + 1):
-        if pg in freelist or pg in seen:
+        if pg not in freelist and pg not in seen:
+            yield from _page_regions(buf, (pg - 1) * page_size, page_size, pg)
+
+
+def _page_regions(buf: bytes, base: int, page_size: int, pg: int, tag: str = ""):
+    """Yield the unallocated gap and freeblocks of the table-leaf page image at buf[base:]."""
+    h = base + (100 if pg == 1 else 0)
+    if h >= len(buf) or buf[h] != 13:   # only table-leaf pages hold row records
+        return
+    first_fb, ncells, content = struct.unpack(">HHH", buf[h + 1:h + 7])
+    content = content or 65536
+    gap_start = h + 8 + 2 * ncells
+    if base + content > gap_start:
+        yield pg, gap_start, min(base + content, base + page_size), tag or "unallocated"
+    fb, hops = first_fb, 0
+    while fb and hops < page_size // 4:
+        hops += 1
+        if fb + 4 > page_size:
+            break
+        nxt, size = struct.unpack(">HH", buf[base + fb:base + fb + 4])
+        if size < 4 or fb + size > page_size:
+            break
+        yield pg, base + fb + 4, base + fb + size, tag or "freeblock"
+        if nxt and nxt <= fb:   # chain must move forward; stop on corruption
+            break
+        fb = nxt
+
+
+def _page_cells(buf: bytes, base: int, page_size: int, pg: int):
+    """Yield the file offset of each cell's record in a table-leaf page image."""
+    h = base + (100 if pg == 1 else 0)
+    if h >= len(buf) or buf[h] != 13:
+        return
+    ncells = struct.unpack(">H", buf[h + 3:h + 5])[0]
+    for k in range(min(ncells, page_size // 4)):
+        ptr = struct.unpack(">H", buf[h + 8 + 2 * k:h + 10 + 2 * k])[0]
+        if not 0 < ptr < page_size:
             continue
-        base = (pg - 1) * page_size
-        h = base + (100 if pg == 1 else 0)
-        if buf[h] != 13:          # only table-leaf pages hold row records
-            continue
-        first_fb, ncells, content = struct.unpack(">HHH", buf[h + 1:h + 7])
-        content = content or 65536
-        gap_start = h + 8 + 2 * ncells
-        if base + content > gap_start:
-            yield pg, gap_start, base + content, "unallocated"
-        fb, hops = first_fb, 0
-        while fb and hops < page_size // 4:
-            hops += 1
-            nxt, size = struct.unpack(">HH", buf[base + fb:base + fb + 4])
-            if size < 4 or fb + size > page_size:
+        r = _varint(buf, base + ptr, base + page_size)          # payload length
+        r = r and _varint(buf, r[1], base + page_size)          # rowid
+        if r:
+            yield r[1]
+
+
+def _carve_region(buf, pg, start, end, source, out, min_cols, min_text):
+    i = start
+    if source == "freeblock" or source.endswith("-free"):
+        r = _decode_headless(buf, i, end, min_text)
+        if r:
+            out.append(CarvedRecord(pg, i, source, ["<lost>"] + r[0], "carved-partial-header"))
+            i = r[1]
+    while i < end - 2:
+        r = _decode_record(buf, i, end, min_cols, min_text)
+        if r:
+            out.append(CarvedRecord(pg, i, source, r[0]))
+            i += r[1]
+        else:
+            i += 1
+
+
+def _carve_image(buf, base, page_size, pg, prefix, out, min_cols, min_text):
+    """Carve one old page image: its cells and its free regions."""
+    for off in _page_cells(buf, base, page_size, pg):
+        r = _decode_record(buf, off, base + page_size, min_cols, min_text)
+        if r:
+            out.append(CarvedRecord(pg, off, f"{prefix}-cell", r[0]))
+    for _, start, end, kind in _page_regions(buf, base, page_size, pg):
+        _carve_region(buf, pg, start, end, f"{prefix}-{'free' if kind == 'freeblock' else 'gap'}",
+                      out, min_cols, min_text)
+
+
+def _wal_frames(wal: bytes):
+    """Yield (page number, image offset, page size) for every frame in a WAL file,
+    including frames left over from earlier WAL generations."""
+    if len(wal) < 32 or struct.unpack(">I", wal[:4])[0] not in WAL_MAGICS:
+        return
+    ps = struct.unpack(">I", wal[8:12])[0]
+    ps = 65536 if ps == 1 else ps
+    if ps < 512 or ps & (ps - 1):
+        return
+    off = 32
+    while off + 24 + ps <= len(wal):
+        pg = struct.unpack(">I", wal[off:off + 4])[0]
+        if pg:
+            yield pg, off + 24, ps
+        off += 24 + ps
+
+
+def _journal_pages(jrn: bytes, page_size: int):
+    """Yield (page number, image offset) for the page records of a rollback journal.
+    A committed PERSIST journal has its header zeroed, so the header (sector) size
+    is then guessed from the first plausible page record."""
+    def plausible(off):
+        if off + 4 + page_size > len(jrn):
+            return False
+        pg = struct.unpack(">I", jrn[off:off + 4])[0]
+        h = off + 4 + (100 if pg == 1 else 0)
+        return 0 < pg < 2 ** 31 and jrn[h] in (2, 5, 10, 13)
+    if jrn[:8] == JOURNAL_MAGIC:
+        hdrs = [struct.unpack(">I", jrn[20:24])[0]]
+    else:
+        hdrs = [1 << k for k in range(9, 17)]
+    hdr = next((h for h in hdrs if 28 <= h < len(jrn) and plausible(h)), None)
+    off = hdr
+    while off is not None and plausible(off):
+        yield struct.unpack(">I", jrn[off:off + 4])[0], off + 4
+        off += 4 + page_size + 4
+
+
+def _read(path):
+    with open(path, "rb") as f:
+        return f.read()
+
+
+def _live_rows(path: str):
+    """Current rows of every table, read from a temporary copy of the database
+    and its WAL (SQLite may write when it opens a WAL database). None on failure."""
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            copy = os.path.join(d, "live.db")
+            shutil.copyfile(path, copy)
+            if os.path.exists(path + "-wal"):
+                shutil.copyfile(path + "-wal", copy + "-wal")
+            con = sqlite3.connect(copy)
+            try:
+                con.text_factory = lambda b: b.decode("utf-8", "replace")
+                names = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+                return [tuple(row) for n in names
+                        for row in con.execute(f'SELECT * FROM "{n.replace(chr(34), chr(34) * 2)}"')]
+            finally:
+                con.close()
+    except (sqlite3.Error, OSError):
+        return None
+
+
+def _mark_live_duplicates(records, rows):
+    """Set live_duplicate on each record: True if its values equal a current row.
+    NULL in a carved record matches anything (an INTEGER PRIMARY KEY is stored as
+    NULL); a partial-header record is compared at every offset past the lost columns."""
+    idx = {}
+    for row in rows:
+        for v in row:
+            if isinstance(v, str) and v:
+                idx.setdefault(v, []).append(row)
+    for rec in records:
+        lost = bool(rec.values) and rec.values[0] == "<lost>"
+        known = rec.values[1:] if lost else rec.values
+        key = max((v for v in known if isinstance(v, str)), key=len, default=None)
+        rec.live_duplicate = False
+        for row in idx.get(key, ()):
+            shifts = range(1, len(row) - len(known) + 1) if lost else range(0, 1 if len(known) <= len(row) else 0)
+            if any(all(c is None or c == r for c, r in zip(known, row[m:m + len(known)])) for m in shifts):
+                rec.live_duplicate = True
                 break
-            yield pg, base + fb + 4, base + fb + size, "freeblock"
-            if nxt and nxt <= fb:   # chain must move forward; stop on corruption
-                break
-            fb = nxt
 
 
 def carve(path: str, min_cols: int = 2, min_text: int = 3) -> list[CarvedRecord]:
-    """Carve candidate deleted records from a SQLite database file (read-only)."""
-    with open(path, "rb") as f:
-        buf = f.read()
+    """Carve candidate deleted records from a SQLite database file and its
+    -wal / -journal files if present (all read-only)."""
+    buf = _read(path)
     if len(buf) < 100 or buf[:16] != SQLITE_MAGIC:
         raise ValueError("not a SQLite 3 database")
     page_size = struct.unpack(">H", buf[16:18])[0]
@@ -202,19 +352,25 @@ def carve(path: str, min_cols: int = 2, min_text: int = 3) -> list[CarvedRecord]
     n_pages = len(buf) // page_size
     out = []
     for pg, start, end, source in _regions(buf, page_size, n_pages):
-        i = start
-        if source == "freeblock":
-            r = _decode_headless(buf, i, end, min_text)
-            if r:
-                out.append(CarvedRecord(pg, i, source, ["<lost>"] + r[0], "carved-partial-header"))
-                i = r[1]
-        while i < end - 2:
-            r = _decode_record(buf, i, end, min_cols, min_text)
-            if r:
-                out.append(CarvedRecord(pg, i, source, r[0]))
-                i += r[1]
-            else:
-                i += 1
+        _carve_region(buf, pg, start, end, source, out, min_cols, min_text)
+    if os.path.exists(path + "-wal"):
+        wal = _read(path + "-wal")
+        frames = list(_wal_frames(wal))
+        for pg in sorted({pg for pg, _, _ in frames if pg <= n_pages}):
+            base = (pg - 1) * page_size
+            for off in _page_cells(buf, base, page_size, pg):
+                r = _decode_record(buf, off, base + page_size, min_cols, min_text)
+                if r:
+                    out.append(CarvedRecord(pg, off, "superseded-by-wal", r[0]))
+        for pg, off, ps in frames:
+            _carve_image(wal, off, ps, pg, "wal", out, min_cols, min_text)
+    if os.path.exists(path + "-journal"):
+        jrn = _read(path + "-journal")
+        for pg, off in _journal_pages(jrn, page_size):
+            _carve_image(jrn, off, page_size, pg, "journal", out, min_cols, min_text)
+    rows = _live_rows(path)
+    if rows is not None:
+        _mark_live_duplicates(out, rows)
     return out
 
 
@@ -224,8 +380,14 @@ def carve_logged(path: str, log_folder: str, min_cols: int = 2, min_text: int = 
     reads, so the hash logged after the run is the hash that was carved."""
     from . import custody
     records = carve(path, min_cols, min_text)
+    dups = sum(1 for r in records if r.live_duplicate)
+    checked = "" if all(r.live_duplicate is not None for r in records) else "; live-row check failed"
     custody.record(log_folder, "carve-deleted-records", path,
-                   note=f"{len(records)} candidate record(s), all unverified")
+                   note=f"{len(records)} candidate record(s), all unverified; "
+                        f"{dups} duplicate a live row{checked}")
+    for suf in ("-wal", "-journal"):
+        if os.path.exists(path + suf):
+            custody.record(log_folder, "carve-deleted-records", path + suf, note="carved with " + os.path.basename(path))
     return records
 
 
@@ -233,4 +395,5 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         sys.exit("usage: python -m modules.carver <database.db>")
     for rec in carve(sys.argv[1]):
-        print(f"page {rec.page} @{rec.offset} [{rec.source}] {rec.status}: {rec.values}")
+        dup = " live-duplicate" if rec.live_duplicate else ""
+        print(f"page {rec.page} @{rec.offset} [{rec.source}] {rec.status}{dup}: {rec.values}")

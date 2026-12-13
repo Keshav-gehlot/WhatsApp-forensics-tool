@@ -1,10 +1,12 @@
 """CarvedTabMixin — deleted-record candidates carved from the case's msgstore.db.
 
 Every row is a candidate, never a confirmed message: the carver recovers
-values from unallocated space without knowing their table or row.
+values from unallocated space and old -wal/-journal page images without knowing
+their table or row; rows that repeat a current row are marked "live duplicate".
 """
 
 import os
+import stat
 import threading
 
 from ui.common import (
@@ -45,7 +47,14 @@ class CarvedTabMixin:
         if not db:
             return
         if self.case and os.path.abspath(db).startswith(self.case.evidence_dir):
-            try:   # never read evidence directly: carve a verified copy
+            try:   # never read evidence directly: carve a verified copy (with its -wal/-journal)
+                for suf in ("-wal", "-journal"):
+                    stale = os.path.join(self.case.working_dir, os.path.basename(db) + suf)
+                    if os.path.exists(db + suf):
+                        self.case.working_copy(db + suf)
+                    elif os.path.exists(stale):   # left from an earlier copy: not this database's
+                        os.chmod(stale, stat.S_IWRITE | stat.S_IREAD)
+                        os.remove(stale)
                 db = self.case.working_copy(db)
             except Exception as e:
                 mb.showerror("Case error", str(e)); return
