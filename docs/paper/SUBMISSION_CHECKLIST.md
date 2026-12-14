@@ -5,7 +5,7 @@ Status 3 Dec 2026. ✅ done and recorded · ❌ open (task named) · ⏳ waits o
 ## Venue and format
 - ✅ Target venue: IEEE Access (Q1/Q2 per Keshav's plan; rolling; binary accept/reject; APC US$2,160) — IEEE_AUTHOR_GUIDELINES.md
 - ❌ IEEE Access LaTeX template (ieeeaccess.cls): the draft is in IEEEtran journal mode; move before submission
-- ✅ Page counts (14 Dec 2026, after task 14 related-work revision and the task 3 carver paragraph): full 4, condensed 4, no undefined citations; abstract now 234 words (IEEEtran; recount after moving to the Access template). Limits: full ≤11, condensed 7–8; Access recommends under 20
+- ✅ Page counts (15 Dec 2026, after the signed custody-log paragraph and RFC 8032): full 4, condensed 4, no undefined citations; abstract now 234 words (IEEEtran; recount after moving to the Access template). Limits: full ≤11, condensed 7–8; Access recommends under 20
 - ✅ 9 Dec 2026: references updated under the 2021+ rule (3 replaced, 1 dropped, 5 originals kept; see REFERENCES.md). Rebuilt: full 4, condensed 4, no undefined citations.
 - ✅ Abstract 234 words (14 Dec 2026); no equations or citations — to confirm Access abstract limit in IEEE_AUTHOR_GUIDELINES.md
 - ❌ Biographies and photos for all authors (Access requires them)

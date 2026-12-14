@@ -6,6 +6,7 @@ Status: **candidate claim, not a proven novelty.** A search can show that someth
 - **Decrypting crypt12, crypt14 and crypt15.** The open-source *wa-crypt-tools* (ElDavoo, 2022–, citable) and other public tools already do this. Prabowo et al. (2025) show crypt14 key extraction and decryption. Sahya, Cahyani & Prayudi (ICoSEIT 2026) evaluate a structured WhatsApp-decryption workflow.
 - **Parsing msgstore.db artefacts:** Anglano 2014; Walnycky et al. 2015; Sudiana et al. 2024 (disappearing messages).
 - **"Supports crypt15" is a feature, not a contribution.**
+- **Hash-chained, examiner-signed custody logs** (added 15 Dec 2026): standard evidence-handling practice (chain of custody, Elgohary et al. 2022; Ed25519, RFC 8032). The tool has one; the paper does not claim it.
 
 ## Candidate novelty: measured reliability of WhatsApp deleted-message recovery
 **Claim.** Tools and papers recover deleted messages and rebuild timelines, but none was found that **measures how often the recovered content is right**. That means:
@@ -58,6 +59,19 @@ Both read in full (CC BY 4.0 PDFs from the preprint servers); metadata checked o
 **Effect on the claim (14 Dec 2026).** Kill criterion not met: neither reports measured accuracy of WhatsApp deleted-message recovery. The main claim stands but is narrowed in the paper to "measured, field-level accuracy of deleted WhatsApp message recovery on databases written by the real app, per app version and backup format". The fallback named in the kill criterion is weaker than written: the inconclusive design overlaps with Bulla's guard, so the paper now credits it and says the fallback (method, executable scoring, tool) is weaker. Whether that fallback is still publishable at IEEE Access is Keshav's call. The main claim depends entirely on the real-app measurement (task 8, blocked on ethics approval). Novelty is not validated by this reading.
 
 **Leads cited by these two works, not yet read (verify before citing):** Lee et al. 2025, FSI:DI 55:302031 (SQLite deleted-record recovery survey, false positives); Claij-Swart et al. 2025, FSI:DI 54:301985 (reference data after app updates; reports a WhatsApp migration that broke message extraction and a 1969 timestamp); Azahari et al. 2026, FSI:DI 56:302059 (schema drift across 320 Android app versions); Wickramasekara et al. 2026, FSI:DI 56:302055 (AutoDFBench); Hargreaves et al. 2024, FSI:DI 48:301679 (error model for forensic tools); NIST CFTT SQLite Data Recovery Specification v1.0 (2021).
+
+## Searches (15 Dec 2026, research run)
+OpenAlex only (Google Scholar, IEEE Xplore and ACM DL not reachable from the build environment), publications from 1 Jun 2025:
+- "WhatsApp deleted message recovery validation error rate"
+- "SQLite deleted record carving WhatsApp ground truth"
+- "signed chain of custody log mobile forensic tool"
+
+Relevant hits (abstract only, read via OpenAlex; not read in full):
+- Doğanay and Bülbül, "Forensic Reconstruction and Recall-Event Assessment of Unsupported iOS Messaging Artifacts: A Turkcell BiP …", IEEE Access 2026, doi 10.1109/ACCESS.2026.3737731. A parser for BiP on iOS, controlled datasets with delete-for-everyone and delete-for-me scenarios. Different app and platform, and the abstract reports artifact identification, not measured recovery accuracy of deleted messages. Closest new work; read in full before the related-work section is final (queue task 15).
+- Walidain and Firmansyah, "Digital Forensic Recovery and Analysis of WhatsApp Artifacts on Android Using the NIST Framework", IJBTOB 2026 (no DOI). Logical ADB acquisition on unrooted Android 14 with Autopsy; the abstract reports that deleted text messages could not be recovered at all. Not a validation of recovery accuracy.
+- Chain-of-custody hits are blockchain-ledger proposals; none is a per-entry examiner-signed log in a mobile tool, but the signed log is not claimed as novel either (it is standard practice, see "Not novel").
+
+Effect on the claim: kill criterion not met by these abstracts; claim unchanged. Not validated by this search.
 
 ## Kill criterion
 If a paper already reports measured accuracy of WhatsApp deleted-message recovery against ground truth, the claim narrows to crypt15-era schema coverage and the custody/inconclusive design.
