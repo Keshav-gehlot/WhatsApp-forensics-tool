@@ -6,7 +6,7 @@
 - [x] 14. Novelty: read Bulla 2026 (ALEAPP schema-drift failure transparency, synthetic WhatsApp ground truth) and Pawlaszczyk 2026 (SQLite recovery-tool benchmark) in full; add both to related work with verified metadata; restate the contribution against them and revise the paper's novelty boundary, whose fallback (custody and inconclusive design) overlaps with Bulla's forensic guard. See NOVELTY.md, 13 Dec searches.
 - [x] 2. Carving in the app: a "Deleted Messages (carved)" tab or section that runs the carver on the case's decrypted msgstore.db, labels every row as a candidate, logs the run in the custody log and exports results (TXT/XLSX)
 - [x] 3. Carve the -wal file and rollback journal as well as the main database, and mark candidates that duplicate a live row
-- [ ] 4. Confirmed chain of custody: sign each custody-log entry with an examiner key, record examiner identity and acquisition metadata, and add a verify command that reports any break
+- [x] 4. Confirmed chain of custody: sign each custody-log entry with an examiner key, record examiner identity and acquisition metadata, and add a verify command that reports any break
 - [ ] 5. Timeline reconstruction: merge carved candidates into the UTC timeline as a separate, clearly marked layer
 - [ ] 6. Tests for large and interrupted backups: streaming decryption of a multi-GB synthetic backup, truncated files and interrupted adb pulls fail cleanly and are logged as inconclusive
 - [ ] 7. Windows installer (Inno Setup, bundling adb) built by the release workflow and attached to GitHub Releases

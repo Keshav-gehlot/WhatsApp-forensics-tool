@@ -137,12 +137,18 @@ class Case:
         custody.record(self.custody_dir, "working-copy", dest, note=f"from {evidence_path}")
         return dest
 
-    def verify(self) -> tuple[bool, str]:
-        """Check the custody chain AND re-hash every evidence file that has a
-        recorded SHA-256. Returns (ok, multi-line message)."""
-        ok, msg = custody.verify_log(self.custody_dir)
-        lines = [f"Custody chain: {msg}"]
-        all_ok = ok
+    def verify(self, public_key=None) -> tuple[bool, str]:
+        """Check the custody chain (and, given the examiner's public key, every
+        record's signature) AND re-hash every evidence file that has a
+        recorded SHA-256. Returns (ok, multi-line message) listing every break."""
+        problems = custody.verify_records(self.custody_dir, public_key)
+        if problems:
+            lines = [f"Custody log: BREAK  {p}" for p in problems]
+        else:
+            lines = ["Custody log: chain intact" + (", every record signed by the examiner key"
+                                                    if public_key is not None else
+                                                    " (signatures not checked)")]
+        all_ok = not problems
         recorded = {}
         log = os.path.join(self.custody_dir, custody.LOG_NAME)
         if os.path.exists(log):

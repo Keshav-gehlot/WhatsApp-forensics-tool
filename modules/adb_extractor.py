@@ -278,6 +278,23 @@ def _extract_install_root(serial, out_dir, inst: WaInstall, pull_private, log) -
     return results
 
 
+def acquisition_metadata(serial: str, method: str) -> dict:
+    """Best-effort device facts for the custody log; a failed query is
+    recorded as such, never guessed."""
+    meta = {"method": method, "device_serial": serial}
+    try:
+        info = get_device_info(serial)
+        meta.update(device_model=info.model, android_version=info.android_version,
+                    adb_root=info.is_root)
+    except Exception as e:  # device gone, adb missing: log the gap
+        meta["device_info_error"] = str(e)
+    try:
+        meta["adb_version"] = _run(["version"], timeout=10).splitlines()[0]
+    except Exception as e:
+        meta["adb_version_error"] = str(e)
+    return meta
+
+
 def extract_root(serial: str, output_dir: str,
                  progress: Optional[Callable[[str], None]] = None,
                  installs: Optional[list] = None) -> dict:
@@ -317,6 +334,7 @@ def extract_root(serial: str, output_dir: str,
     installs = installs or list_installs(serial) or [_make_install("com.whatsapp", 0)]
     log("Found install(s): " + ", ".join(i.label for i in installs))
 
+    acq = acquisition_metadata(serial, "adb root / su pull")
     per_install, first = {}, None
     for inst in installs:
         sub = output_dir if len(installs) == 1 else os.path.join(output_dir, inst.label)
@@ -330,12 +348,15 @@ def extract_root(serial: str, output_dir: str,
         # by a per-file SHA-256 manifest.
         try:
             from . import custody
+            meta = dict(acq, install=inst.label)
             for name in ("msgstore", "wa_db", "key"):
                 if res.get(name):
-                    custody.record(sub, f"adb-pull-{name}", res[name], serial=serial, note=inst.label)
+                    custody.record(sub, f"adb-pull-{name}", res[name], serial=serial, note=inst.label,
+                                   acquisition=meta)
             if res.get("media"):
                 log(f"Hashing pulled media folder ({inst.label})...")
-                custody.record_tree(sub, f"adb-pull-media-{inst.label}", res["media"], serial=serial)
+                custody.record_tree(sub, f"adb-pull-media-{inst.label}", res["media"], serial=serial,
+                                    acquisition=meta)
         except Exception as e:  # never lose the extraction over a log problem
             log(f"WARNING: custody logging failed: {e}")
 
@@ -393,7 +414,8 @@ def extract_nonroot(serial: str, output_dir: str,
 
     try:
         from . import custody
-        custody.record(output_dir, "adb-backup", backup_ab, serial=serial)
+        custody.record(output_dir, "adb-backup", backup_ab, serial=serial,
+                       acquisition=acquisition_metadata(serial, "adb backup (non-root)"))
     except Exception as e:
         log(f"WARNING: custody logging failed: {e}")
     log("Backup received. Convert with `android-backup-extractor` to reach "

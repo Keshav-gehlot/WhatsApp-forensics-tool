@@ -47,6 +47,21 @@ scope here; it's already a legitimate, complete forensics tool.
   case ID, device serial). Records are hash-chained so edits/deletions are
   detectable (`modules.custody.verify_log`). Exports also write
   `case_report.txt`. Enter Examiner / Case ID in the header bar first.
+- **Examiner signatures (optional).** Create a key pair once with
+  `python -m modules.custody keygen <name>` (asks for a passphrase; keep
+  `<name>.key` private and give `<name>.pub` to whoever checks the case).
+  In the Case tab, *Load examiner key* signs every following custody record
+  with Ed25519; each record then carries the examiner key id and a signature
+  over the whole record, including its link to the previous record and the
+  acquisition metadata (method, device model, Android version, adb version;
+  a query that failed is recorded as an error, never guessed).
+  *Verify with public key…* in the Case tab, or
+  `python -m modules.custody verify <custody folder> --pubkey <name>.pub`,
+  lists every break: chain breaks, unsigned records, records signed by
+  another key and bad signatures. The hash chain alone only shows that
+  recorded lines were not edited; a log rebuilt by someone without the key
+  passes the chain check but fails the signature check. Neither proves the
+  times are true: they come from the examiner machine's clock.
 - All message/call times are **UTC** and labelled as such.
 - The Chat Viewer, search and exports use the **complete** message set (no
   row limit). XLSX cells starting with `=` are stored as text, never formulas.
@@ -193,7 +208,7 @@ wa_forensicator/
     ├── image_analysis.py    # LBPH face match, dHash grouping, OCR document check
     ├── message_search.py    # full-text keyword search across messages
     ├── export.py            # TXT, XLSX, styled HTML exports
-    ├── custody.py           # SHA-256 + hash-chained audit log
+    ├── custody.py           # SHA-256 + hash-chained, optionally signed audit log
     ├── case.py              # case folders, read-only evidence, verification
     ├── timeline.py          # merged chronological view
     ├── report_pdf.py        # PDF case report

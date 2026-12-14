@@ -1,6 +1,7 @@
 """CaseTabMixin — case folder, integrity verification and PDF report."""
 
 import os
+import tkinter.simpledialog as sd
 
 from ui.common import (
     ctk,
@@ -37,7 +38,9 @@ class CaseTabMixin:
 
         btns = ctk.CTkFrame(tab, fg_color="transparent"); btns.pack(fill="x", padx=20, pady=4)
         for text, cmd in [("Create / open case", self._open_or_create_case),
+                          ("Load examiner key", self._load_examiner_key),
                           ("Verify integrity", self._verify_case),
+                          ("Verify with public key…", self._verify_case_with_pubkey),
                           ("Protect evidence (read-only)", self._protect_case_evidence),
                           ("Generate PDF report", self._make_pdf_report)]:
             ctk.CTkButton(btns, text=text, command=cmd).pack(side="left", padx=4)
@@ -95,10 +98,31 @@ class CaseTabMixin:
         n = self.case.protect(self.case.evidence_dir)
         self._log(self.case_log, f"Set {n} evidence file(s) read-only.")
 
-    def _verify_case(self):
+    def _load_examiner_key(self):
+        path = fd.askopenfilename(title="Examiner private key (.key)",
+                                  filetypes=[("Ed25519 key", "*.key *.pem"), ("All files", "*.*")])
+        if not path:
+            return
+        pw = sd.askstring("Examiner key", "Passphrase (leave empty if none):", show="*", parent=self)
+        try:
+            kid = custody.set_signing_key(path, pw or None)
+        except (ValueError, OSError) as e:
+            mb.showerror("Examiner key", f"Could not load the key: {e}"); return
+        self._log(self.case_log, f"Signing new custody records with examiner key {kid[:16]}…")
+
+    def _verify_case_with_pubkey(self):
+        path = fd.askopenfilename(title="Examiner public key (.pub)",
+                                  filetypes=[("Public key", "*.pub *.pem"), ("All files", "*.*")])
+        if path:
+            try:
+                self._verify_case(custody.load_public_key(path))
+            except (ValueError, OSError) as e:
+                mb.showerror("Public key", f"Could not load the key: {e}")
+
+    def _verify_case(self, public_key=None):
         if not self.case:
             mb.showwarning("No case", "Open or create a case first."); return
-        ok, msg = self.case.verify()
+        ok, msg = self.case.verify(public_key)
         self._log(self.case_log, ("INTEGRITY OK\n" if ok else "INTEGRITY PROBLEM\n") + msg)
         self.case_status.configure(
             text=("Integrity verified ✔" if ok else "INTEGRITY PROBLEM — see log"),
